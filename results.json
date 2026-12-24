@@ -1,0 +1,33 @@
+{
+  "scenarios": {
+    "subcritical_R0_0.75": {
+      "R0": 0.75,
+      "I_initial": 10.0,
+      "I_peak": 10.0,
+      "I_final": 0.111,
+      "max_pop_err": 5.684341886080801e-13,
+      "ever_increased": false
+    },
+    "critical_R0_1.00": {
+      "R0": 1.0,
+      "I_initial": 10.0,
+      "I_peak": 10.0,
+      "I_final": 3.161,
+      "max_pop_err": 4.547473508864641e-13,
+      "ever_increased": false
+    },
+    "supercritical_R0_2.00": {
+      "R0": 2.0,
+      "I_initial": 10.0,
+      "I_peak": 166.338,
+      "I_final": 0.249,
+      "max_pop_err": 4.547473508864641e-13,
+      "ever_increased": true
+    }
+  },
+  "monte_carlo_subcritical": {
+    "N": 10000,
+    "violations": 0,
+    "max_pop_conservation_error": 2.2737367544323206e-13
+  }
+}
