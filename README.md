@@ -1,74 +1,46 @@
-# Discrete SIR Epidemic Model and $R_0 < 1$ Threshold in Lean 4 (`Mathlib4`)
+# Discrete-Time SIR Epidemic Model Library in Lean 4 (`Mathlib4`)
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25610831.svg)](https://doi.org/10.5281/zenodo.25610831)
 
-Machine-checked formalization of the **discrete-time SIR epidemic model** over `ℝ` (`Mathlib4`) in **Lean 4** (`leanprover/lean4:v4.38.0-rc2`), accompanied by an independent Python numerical verification and visualizations.
+An idiomatic **Lean 4 / Mathlib4** (`ℝ`) formalization of the **discrete-time SIR epidemic model** (`leanprover/lean4:v4.38.0-rc2`), accompanied by an independent Python Monte Carlo verification (`10,000` random states) and plots.
 
 **Author:** Vladimir Kulanov (`flakeman`)  
 **Domain:** Medical Sciences / `Epidemiology`
 
 ---
 
-## Mathematical Model
+## Library Overview (`SIRLibrary.lean` / `Module/Proof.lean`)
 
-For parameters $\beta \ge 0$, $0 < \gamma \le 1$, $N > 0$, and population state $(S, I, R) \in \mathbb{R}_{\ge 0}^3$:
+**3 documented structures:** `SIRParams`, `SIRState`, `SIRStep`.
 
-$$R_0 = \frac{\beta}{\gamma}$$
-
-$$\Delta_{\text{inf}} = \frac{\beta S I}{N}, \qquad \Delta_{\text{rec}} = \gamma I$$
-
-$$(S', I', R') = (S - \Delta_{\text{inf}},\; I + \Delta_{\text{inf}} - \Delta_{\text{rec}},\; R + \Delta_{\text{rec}})$$
-
-## Formalized Theorems (`Module/Proof.lean`)
-
-1. `step_conserves_pop` — exact conservation of total population: $S' + I' + R' = S + I + R$.
-2. `S_le_N` — susceptible bound: if $S + I + R = N$, then $S \le N$.
-3. `I_nonincreasing_of_R0_le_one` — if $R_0 \le 1$ and $S + I + R = N$, then $I' \le I$.
-4. **`sir_epidemic_decay_e2e`** (end-to-end theorem) — if $S + I + R = N$, $R_0 < 1$, and $I > 0$, then:
-   $$S' + I' + R' = N \;\land\; I' < I.$$
+**10 verified theorems (0 `sorry`, 0 `admit`, 0 warnings):**
+1. `step_conserves_pop` — exact conservation `S' + I' + R' = S + I + R`.
+2. `S_le_N` — susceptible bound `S ≤ N` when `S + I + R = N`.
+3. `S_nonincreasing` — susceptibles never increase (`S' ≤ S`).
+4. `R_nondecreasing` — recovered count never decreases (`R ≤ R'`).
+5. `reff_le_R0` — effective reproduction number `R_eff ≤ R₀`.
+6. `I_nonincreasing_of_R0_le_one` — `I' ≤ I` whenever `R₀ ≤ 1`.
+7. `I_strict_decrease_of_R0_lt_one` — `I' < I` whenever `R₀ < 1` and `I > 0`.
+8. `herd_immunity_decay` — even if `R₀ > 1`, when `β * S < γ * N` and `I > 0`, `I' < I`.
+9. `sir_counterexample_R0_gt_one` — formal proof that `R₀ > 1` admits growing infections (`I' > I`).
+10. **`sir_epidemic_decay_e2e`** — end-to-end theorem combining conservation, monotonicity of `S`/`R`, and strict decay of `I`.
 
 ### Verification Status
-- `lake env lean SIRModel.lean` → **exit code `0`** (0 errors, 0 warnings, 0 `sorry`, 0 `admit`).
-- `#print axioms sir_epidemic_decay_e2e` → standard axioms only:
-  ```text
-  [propext, Classical.choice, Quot.sound]
-  ```
-
----
+- `lake env lean SIRLibrary.lean` → **exit code `0`** (`0` errors, `0` warnings, `0 sorry`, `0 admit`).
+- `#print axioms` → `[propext, Classical.choice, Quot.sound]`.
 
 ## Numerical Verification (`simulate.py`)
-
-An independent Python script validates the theorem across 3 canonical scenarios (`N = 1000`, `S₀ = 990`, `I₀ = 10`, `γ = 0.2`) and **10,000 random subcritical states**:
-
-| Scenario | $R_0$ | $I(0)$ | Peak $I(t)$ | Final $I(80)$ | Max $\|S+I+R-N\|$ | Ever increased? |
-|---|---:|---:|---:|---:|---:|---|
-| Subcritical | `0.75` | `10.0` | `10.0` | `0.111` | `5.68e-13` | `false` |
-| Critical | `1.00` | `10.0` | `10.0` | `3.161` | `4.55e-13` | `false` |
-| Supercritical | `2.00` | `10.0` | `166.338` | `0.249` | `4.55e-13` | `true` |
-
-- **Monte Carlo (`N = 10,000` random states with $R_0 < 1$):** **`0` violations**, max conservation error `2.27e-13`.
+- **Monte Carlo (`10,000` random subcritical states):** **`0` violations**, max conservation error `2.27e-13`.
 
 ![SIR Scenarios](sir_scenarios.png)
 ![R0 Threshold Sweep](sir_r0_sweep.png)
-
----
-
-## Repository Structure
-- `Module/Proof.lean` (and `SIRModel.lean`) — Lean 4 + Mathlib4 formalization
-- `simulate.py` / `results.json` — independent Python verification
-- `sir_scenarios.png` / `sir_r0_sweep.png` — generated plots
-- `CITATION.cff` — citation metadata
-- `lean-toolchain` / `lakefile.toml` — reproducible Lean 4 configuration
-
-## Limitations
-- Discrete-time deterministic Euler step without stochastic noise, vital dynamics (births/deaths), or incubation period (SEIR).
-- Real-number theorem (`ℝ`) assumes exact arithmetic; floating-point simulations introduce rounding error $\sim 10^{-13}$.
 
 ## Quick Start
 ```bash
 git clone https://github.com/flakeman/sir-epidemic-model.git
 cd sir-epidemic-model
-lake env lean Module/Proof.lean
+lake env lean SIRLibrary.lean
 python simulate.py
 ```
 
@@ -76,8 +48,10 @@ python simulate.py
 ```bibtex
 @software{kulanov2026_sir_epidemic_model,
   author = {Kulanov, Vladimir},
-  title = {Discrete SIR Epidemic Model and Basic Reproduction Threshold (R0 < 1) in Lean 4},
+  title = {Discrete-Time SIR Epidemic Model Library in Lean 4},
+  version = {2.0.0},
   year = {2026},
+  doi = {10.5281/zenodo.25610831},
   url = {https://github.com/flakeman/sir-epidemic-model}
 }
 ```
